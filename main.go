@@ -304,8 +304,10 @@ func readStartVertex(reader *bufio.Reader, n int) int {
 
 func main() {
 	directedFlag := flag.Bool("directed", false, "ориентированный граф")
+	weightedFlag := flag.Bool("weighted", false, "взвешенный граф")
 	nFlag := flag.Int("n", 0, "количество вершин")
 	pFlag := flag.Float64("p", -1, "вероятность появления ребра")
+	startFlag := flag.Int("v", 1, "вероятность появления ребра")
 	minFlag := flag.Int("min", 1, "минимальный вес ребра")
 	maxFlag := flag.Int("max", 10, "максимальный вес ребра")
 
@@ -320,16 +322,49 @@ func main() {
 	if *nFlag != 0 || *pFlag >= 0 {
 		if *nFlag < 1 || *nFlag > 100 ||
 			*pFlag < 0 || *pFlag > 1 ||
-			*minFlag < 1 || *maxFlag < *minFlag {
+			*minFlag < 0 || *maxFlag < *minFlag {
 
 			fmt.Println("Некорректные параметры командной строки.")
 			return
+		}
+
+		if *weightedFlag {
+			*minFlag = 0
+			*maxFlag = 1
 		}
 
 		g = NewGraph(*nFlag, *pFlag, *directedFlag,
 			*minFlag, *maxFlag, rng)
 
 		graphCreated = true
+
+		if graphCreated {
+			g.PrintMatrix()
+
+			start := *startFlag
+
+			begin := time.Now()
+			dist := g.BFSD(start)
+			elapsed := time.Since(begin)
+
+			PrintDistances(dist)
+			fmt.Printf("\nВремя выполнения: %v\n", elapsed)
+
+			begin = time.Now()
+			d := g.DistanceMatrix()
+			elapsed = time.Since(begin)
+
+			PrintDistanceMatrix(d)
+			fmt.Printf("\nВремя выполнения: %v\n", elapsed)
+
+			begin = time.Now()
+			d = g.DistanceMatrix()
+			m := CalculateMetrics(d)
+			elapsed = time.Since(begin)
+
+			PrintMetrics(m)
+			fmt.Printf("\nВремя выполнения: %v\n", elapsed)
+		}
 	}
 
 	for {
